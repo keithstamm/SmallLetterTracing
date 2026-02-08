@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Trace Letters a–i</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue', sans-serif;
+  -webkit-user-select: none; user-select: none;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+}
+
+/* START SCREEN */
+#start-screen {
+  position: fixed; inset: 0; z-index: 1000;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+#start-screen h1 {
+  font-size: 52px; font-weight: 800; color: #fff;
+  text-shadow: 0 4px 20px rgba(0,0,0,.15);
+  margin-bottom: 12px; letter-spacing: -1px;
+}
+#start-screen p {
+  font-size: 22px; color: rgba(255,255,255,.85);
+  margin-bottom: 40px; font-weight: 500;
+}
+#start-btn {
+  font-size: 36px; font-weight: 800; color: #667eea;
+  background: #fff; border: none; border-radius: 28px;
+  padding: 20px 72px; cursor: pointer;
+  box-shadow: 0 8px 32px rgba(0,0,0,.18);
+  transition: transform .15s;
+  letter-spacing: 2px;
+}
+#start-btn:active { transform: scale(.95); }
+
+/* GAME SCREEN */
+#game-screen { 
+  display: none; width: 100%; height: 100%; 
+  flex-direction: column; align-items: center; 
+  justify-content: space-between;
+  padding: 16px; 
+}
+
+/* TOP SECTION */
+#top-section {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* STARS */
+#stars { display: flex; gap: 8px; margin-bottom: 12px; }
+.star {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: rgba(255,255,255,.45); border: 2px solid rgba(255,255,255,.6);
+  transition: all .4s;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+}
+.star.filled { background: #FFD700; border-color: #f0c000; box-shadow: 0 0 12px rgba(255,215,0,.5); }
+
+/* INSTRUCTION */
+#instruction {
+  text-align: center; margin-bottom: 8px;
+}
+#instruction-text {
+  font-size: 36px; font-weight: 800; color: #2c3e50;
+  text-shadow: 0 2px 8px rgba(0,0,0,.06);
+  line-height: 1.2;
+}
+#hear-btn {
+  margin-top: 8px; display: inline-flex; align-items: center; gap: 6px;
+  font-size: 18px; font-weight: 600; color: #fff;
+  background: #667eea; border: none; border-radius: 16px;
+  padding: 10px 24px; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(102,126,234,.35);
+}
+#hear-btn:active { transform: scale(.95); }
+
+/* CANVAS AREA */
+#canvas-container {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  background: #fff;
+  border-radius: 24px;
+  box-shadow: 0 8px 32px rgba(0,0,0,.12);
+  overflow: hidden;
+}
+
+#letter-canvas {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  touch-action: none;
+}
+
+#drawing-canvas {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  touch-action: none;
+  z-index: 10;
+}
+
+/* PROGRESS BAR */
+#progress-container {
+  width: 100%;
+  max-width: 500px;
+  height: 20px;
+  background: rgba(255,255,255,.3);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: 12px;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,.1);
+}
+
+#progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #2ecc71, #27ae60);
+  transition: width .3s ease;
+  border-radius: 10px;
+}
+
+/* BUTTONS */
+#button-container {
+  width: 100%;
+  max-width: 500px;
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.action-btn {
+  flex: 1;
+  font-size: 22px; font-weight: 700;
+  padding: 16px 24px;
+  border: none; border-radius: 20px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0,0,0,.15);
+  transition: transform .15s;
+}
+
+.action-btn:active { transform: scale(.95); }
+
+#clear-btn {
+  background: #e74c3c;
+  color: #fff;
+}
+
+#skip-btn {
+  background: #95a5a6;
+  color: #fff;
+}
+
+#done-btn {
+  background: #2ecc71;
+  color: #fff;
+  display: none;
+}
+
+/* CELEBRATION */
+#celebration {
+  display: none; position: fixed; inset: 0; z-index: 900;
+  flex-direction: column; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+#celebration h1 { 
+  font-size: 56px; font-weight: 900; color: #fff; 
+  text-shadow: 0 4px 20px rgba(0,0,0,.15); 
+}
+#celebration p { 
+  font-size: 24px; color: rgba(255,255,255,.9); 
+  margin: 12px 0 36px; font-weight: 500; 
+}
+#play-again-btn {
+  font-size: 30px; font-weight: 800; color: #f5576c;
+  background: #fff; border: none; border-radius: 24px;
+  padding: 18px 60px; cursor: pointer;
+  box-shadow: 0 8px 32px rgba(0,0,0,.18);
+}
+#play-again-btn:active { transform: scale(.95); }
+
+/* Confetti */
+.confetti { 
+  position: fixed; width: 10px; height: 10px; 
+  border-radius: 2px; z-index: 901; pointer-events: none; 
+  animation: confetti-fall linear forwards; 
+}
+@keyframes confetti-fall {
+  0% { opacity: 1; transform: translateY(0) rotate(0deg); }
+  100% { opacity: 0; transform: translateY(100vh) rotate(720deg); }
+}
+
+/* Success Animation */
+@keyframes success-flash {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.success-flash {
+  animation: success-flash .5s ease;
+}
+</style>
+</head>
+<body>
+
+<!-- START SCREEN -->
+<div id="start-screen">
+  <h1>✏️ Trace Letters</h1>
+  <p>Letters a – z</p>
+  <button id="start-btn" ontouchstart="">START</button>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="game-screen">
+  <div id="top-section">
+    <div id="stars"></div>
+    <div id="instruction">
+      <div id="instruction-text"></div>
+      <button id="hear-btn" ontouchstart="">🔊 Hear It</button>
+    </div>
+  </div>
+
+  <div id="canvas-container">
+    <canvas id="letter-canvas"></canvas>
+    <canvas id="drawing-canvas"></canvas>
+  </div>
+
+  <div id="progress-container">
+    <div id="progress-bar"></div>
+  </div>
+
+  <div id="button-container">
+    <button id="clear-btn" class="action-btn" ontouchstart="">Clear</button>
+    <button id="skip-btn" class="action-btn" ontouchstart="">Skip</button>
+    <button id="done-btn" class="action-btn" ontouchstart="">Done!</button>
+  </div>
+</div>
+
+<!-- CELEBRATION -->
+<div id="celebration">
+  <h1>🎉 Amazing!</h1>
+  <p>You traced all the letters!</p>
+  <button id="play-again-btn" ontouchstart="">Play Again</button>
+</div>
+
+<script>
+const LETTERS = ["a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z"];
+const TOTAL_ROUNDS = 26;
+const COMPLETION_THRESHOLD = 60; // % of letter that needs to be traced
+
+let deck = [];
+let currentLetter = null;
+let roundNum = 0;
+let isDrawing = false;
+let letterPath = [];
+let tracedPoints = new Set();
+
+// Canvas references
+let letterCanvas, letterCtx;
+let drawingCanvas, drawingCtx;
+
+// === SPEECH ===
+let voicesReady = false;
+function initVoices() {
+  speechSynthesis.getVoices();
+  voicesReady = true;
+}
+if (speechSynthesis.onvoiceschanged !== undefined) {
+  speechSynthesis.onvoiceschanged = initVoices;
+}
+initVoices();
+
+function speak(text) {
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 0.85;
+  u.pitch = 1.1;
+  const voices = speechSynthesis.getVoices();
+  const eng = voices.find(v => v.lang.startsWith('en'));
+  if (eng) u.voice = eng;
+  speechSynthesis.speak(u);
+}
+
+const positiveLines = [
+  "Great job tracing {name}!",
+  "Wonderful! You traced {name}!",
+  "Awesome work on letter {name}!",
+  "You did it! That's {name}!",
+  "Super tracing on letter {name}!",
+  "Excellent! You traced {name}!"
+];
+
+function randomPositive(name) {
+  const line = positiveLines[Math.floor(Math.random() * positiveLines.length)];
+  return line.replace(/{name}/g, name);
+}
+
+// === DECK ===
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function refillDeck() {
+  deck = shuffle(LETTERS);
+}
+
+// === STARS ===
+function renderStars() {
+  const c = document.getElementById('stars');
+  c.innerHTML = '';
+  for (let i = 0; i < TOTAL_ROUNDS; i++) {
+    const s = document.createElement('div');
+    s.className = 'star' + (i < roundNum ? ' filled' : '');
+    s.textContent = i < roundNum ? '⭐' : '';
+    c.appendChild(s);
+  }
+}
+
+// === CANVAS SETUP ===
+function setupCanvases() {
+  letterCanvas = document.getElementById('letter-canvas');
+  drawingCanvas = document.getElementById('drawing-canvas');
+  
+  const container = document.getElementById('canvas-container');
+  const size = Math.min(container.offsetWidth, container.offsetHeight);
+  
+  letterCanvas.width = size;
+  letterCanvas.height = size;
+  drawingCanvas.width = size;
+  drawingCanvas.height = size;
+  
+  letterCtx = letterCanvas.getContext('2d');
+  drawingCtx = drawingCanvas.getContext('2d');
+  
+  // High quality rendering
+  letterCtx.imageSmoothingEnabled = true;
+  drawingCtx.imageSmoothingEnabled = true;
+}
+
+// === DRAW LETTER ===
+function drawLetter(letter) {
+  const size = letterCanvas.width;
+  letterCtx.clearRect(0, 0, size, size);
+  
+  // Draw dotted letter outline
+  letterCtx.font = `bold ${size * 0.7}px Arial`;
+  letterCtx.textAlign = 'center';
+  letterCtx.textBaseline = 'middle';
+  letterCtx.strokeStyle = '#bbb';
+  letterCtx.lineWidth = 8;
+  letterCtx.setLineDash([15, 10]);
+  letterCtx.strokeText(letter, size / 2, size / 2);
+  
+  // Create path for collision detection
+  letterPath = getLetterPixels(letter);
+}
+
+function getLetterPixels(letter) {
+  const size = letterCanvas.width;
+  const tempCanvas = document.createElement('canvas');
+  tempCanvas.width = size;
+  tempCanvas.height = size;
+  const tempCtx = tempCanvas.getContext('2d');
+  
+  tempCtx.font = `bold ${size * 0.7}px Arial`;
+  tempCtx.textAlign = 'center';
+  tempCtx.textBaseline = 'middle';
+  tempCtx.fillStyle = '#000';
+  tempCtx.fillText(letter, size / 2, size / 2);
+  
+  const imageData = tempCtx.getImageData(0, 0, size, size);
+  const pixels = [];
+  
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 4;
+      if (imageData.data[i + 3] > 128) {
+        pixels.push(`${x},${y}`);
+      }
+    }
+  }
+  
+  return pixels;
+}
+
+// === DRAWING ===
+function startDrawing(e) {
+  isDrawing = true;
+  draw(e);
+}
+
+function draw(e) {
+  if (!isDrawing) return;
+  
+  e.preventDefault();
+  const rect = drawingCanvas.getBoundingClientRect();
+  const touch = e.touches ? e.touches[0] : e;
+  const x = (touch.clientX - rect.left) * (drawingCanvas.width / rect.width);
+  const y = (touch.clientY - rect.top) * (drawingCanvas.height / rect.height);
+  
+  // Draw on canvas
+  drawingCtx.lineWidth = 20;
+  drawingCtx.lineCap = 'round';
+  drawingCtx.lineJoin = 'round';
+  drawingCtx.strokeStyle = '#3498db';
+  
+  drawingCtx.lineTo(x, y);
+  drawingCtx.stroke();
+  drawingCtx.beginPath();
+  drawingCtx.moveTo(x, y);
+  
+  // Check if drawing over letter
+  checkCoverage(x, y);
+}
+
+function stopDrawing() {
+  if (isDrawing) {
+    isDrawing = false;
+    drawingCtx.beginPath();
+  }
+}
+
+function checkCoverage(x, y) {
+  const radius = 15;
+  for (let dx = -radius; dx <= radius; dx++) {
+    for (let dy = -radius; dy <= radius; dy++) {
+      if (dx * dx + dy * dy <= radius * radius) {
+        const px = Math.round(x + dx);
+        const py = Math.round(y + dy);
+        const key = `${px},${py}`;
+        if (letterPath.includes(key)) {
+          tracedPoints.add(key);
+        }
+      }
+    }
+  }
+  
+  updateProgress();
+}
+
+function updateProgress() {
+  const coverage = (tracedPoints.size / letterPath.length) * 100;
+  document.getElementById('progress-bar').style.width = coverage + '%';
+  
+  if (coverage >= COMPLETION_THRESHOLD) {
+    document.getElementById('done-btn').style.display = 'block';
+  }
+}
+
+function clearDrawing() {
+  drawingCtx.clearRect(0, 0, drawingCanvas.width, drawingCanvas.height);
+  drawingCtx.beginPath();
+  tracedPoints.clear();
+  document.getElementById('progress-bar').style.width = '0%';
+  document.getElementById('done-btn').style.display = 'none';
+  speak('Try again! Trace the letter ' + currentLetter);
+}
+
+// === ROUND ===
+function startRound() {
+  if (roundNum >= TOTAL_ROUNDS) {
+    showCelebration();
+    return;
+  }
+  
+  if (deck.length === 0) refillDeck();
+  currentLetter = deck.pop();
+  
+  document.getElementById('instruction-text').textContent = 
+    'Trace the letter  ' + currentLetter;
+  
+  // Reset drawing
+  drawingCtx.clearRect(0, 0, drawingCanvas.width, drawingCanvas.height);
+  drawingCtx.beginPath();
+  tracedPoints.clear();
+  document.getElementById('progress-bar').style.width = '0%';
+  document.getElementById('done-btn').style.display = 'none';
+  
+  // Draw new letter
+  drawLetter(currentLetter);
+  
+  setTimeout(() => speak('Trace the letter ' + currentLetter), 300);
+}
+
+function completeRound() {
+  const container = document.getElementById('canvas-container');
+  container.classList.add('success-flash');
+  
+  speak(randomPositive(currentLetter));
+  
+  roundNum++;
+  renderStars();
+  
+  setTimeout(() => {
+    container.classList.remove('success-flash');
+    startRound();
+  }, 1500);
+}
+
+function skipRound() {
+  speak('Okay, let\'s try the next letter!');
+  startRound();
+}
+
+// === CELEBRATION ===
+function showCelebration() {
+  document.getElementById('game-screen').style.display = 'none';
+  document.getElementById('celebration').style.display = 'flex';
+  speak('Amazing! You traced all the letters! Great job!');
+  spawnConfetti();
+}
+
+function spawnConfetti() {
+  const colors = ['#e74c3c','#3498db','#2ecc71','#f1c40f','#9b59b6','#e67e22','#1abc9c'];
+  for (let i = 0; i < 60; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.top = '-10px';
+    c.style.background = colors[Math.floor(Math.random() * colors.length)];
+    c.style.animationDuration = (2 + Math.random() * 2) + 's';
+    c.style.animationDelay = Math.random() * 1.5 + 's';
+    c.style.width = (6 + Math.random() * 8) + 'px';
+    c.style.height = (6 + Math.random() * 8) + 'px';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 5000);
+  }
+}
+
+// === EVENT LISTENERS ===
+document.getElementById('start-btn').addEventListener('click', () => {
+  const u = new SpeechSynthesisUtterance(' ');
+  u.volume = 0;
+  speechSynthesis.speak(u);
+  
+  document.getElementById('start-screen').style.display = 'none';
+  document.getElementById('game-screen').style.display = 'flex';
+  
+  setupCanvases();
+  setupDrawingEvents();
+  refillDeck();
+  roundNum = 0;
+  renderStars();
+  startRound();
+});
+
+document.getElementById('hear-btn').addEventListener('click', () => {
+  if (currentLetter) speak('Trace the letter ' + currentLetter);
+});
+
+document.getElementById('clear-btn').addEventListener('click', clearDrawing);
+document.getElementById('skip-btn').addEventListener('click', skipRound);
+document.getElementById('done-btn').addEventListener('click', completeRound);
+
+document.getElementById('play-again-btn').addEventListener('click', () => {
+  document.getElementById('celebration').style.display = 'none';
+  document.getElementById('game-screen').style.display = 'flex';
+  refillDeck();
+  roundNum = 0;
+  renderStars();
+  startRound();
+});
+
+// Setup drawing events after canvases are initialized
+function setupDrawingEvents() {
+  drawingCanvas.addEventListener('touchstart', startDrawing, { passive: false });
+  drawingCanvas.addEventListener('touchmove', draw, { passive: false });
+  drawingCanvas.addEventListener('touchend', stopDrawing, { passive: false });
+  drawingCanvas.addEventListener('mousedown', startDrawing);
+  drawingCanvas.addEventListener('mousemove', draw);
+  drawingCanvas.addEventListener('mouseup', stopDrawing);
+  drawingCanvas.addEventListener('mouseleave', stopDrawing);
+}
+</script>
+</body>
+</html>
